@@ -16,18 +16,25 @@ HBase中，表会被划分为1...n个Region，被托管在RegionServer中。Regi
 提供2种思路: hash 与 partition.
 
 # hash分区方式
-    hash就是rowkey前面由一串随机字符串组成,随机字符串生成方式可以由SHA或者MD5等方式生成，只要region所管理的start-end keys范围比较随机，那么就可以解决写热点问题。
+
+hash就是rowkey前面由一串随机字符串组成,随机字符串生成方式可以由SHA或者MD5等方式生成，只要region所管理的start-end keys范围比较随机，那么就可以解决写热点问题。
+
 `
 long currentId = 1L;
 byte [] rowkey = Bytes.add(MD5Hash.getMD5AsHex(Bytes.toBytes(currentId)).substring(0, 8).getBytes(),
                     Bytes.toBytes(currentId));
 `
-假设rowKey原本是自增长的long型，可以将rowkey转为hash再转为bytes，加上本身id 转为bytes,组成rowkey，这样就生成随便的rowkey。那么对于这种方式的rowkey设计，如何去进行预分区呢？
-    1.取样，先随机生成一定数量的rowkey,将取样数据按升序排序放到一个集合里
-    2.根据预分区的region个数，对整个集合平均分割，即是相关的splitKeys.
-    3.HBaseAdmin.createTable(HTableDescriptor tableDescriptor,byte[][] splitkeys)可以指定预分区的splitKey，即是指定region间的rowkey临界值.
 
-   1.创建split计算器，用于从抽样数据中生成一个比较合适的splitKeys
+假设rowKey原本是自增长的long型，可以将rowkey转为hash再转为bytes，加上本身id 转为bytes,组成rowkey，这样就生成随便的rowkey。那么对于这种方式的rowkey设计，如何去进行预分区呢？
+
+1.取样，先随机生成一定数量的rowkey,将取样数据按升序排序放到一个集合里
+
+2.根据预分区的region个数，对整个集合平均分割，即是相关的splitKeys.
+
+3.HBaseAdmin.createTable(HTableDescriptor tableDescriptor,byte[][] splitkeys)可以指定预分区的splitKey，即是指定region间的rowkey临界值.
+
+
+1.创建split计算器，用于从抽样数据中生成一个比较合适的splitKeys
 
 `
 public class HashChoreWoker implements SplitKeysCalculator{
@@ -77,8 +84,10 @@ public class HashChoreWoker implements SplitKeysCalculator{
     }
 }
 `
-`
+
 KeyGenerator及实现
+
+`
 //interface
 public interface RowKeyGenerator {
     byte [] nextId();
@@ -142,7 +151,7 @@ public void testHashAndCreateTable() throws Exception{
 
 以上，就已经按hash方式，预建好了分区，以后在插入数据的时候，也要按照此rowkeyGenerator的方式生成rowkey,有兴趣的话，也可以做些试验，插入些数据，看看数据的分布。
 
-# partition
+# partition分区方式
 
 partition故名思义，就是分区式，这种分区有点类似于mapreduce中的partitioner,将区域用长整数(Long)作为分区号，每个region管理着相应的区域数据，在rowKey生成时，将id取模后，然后拼上id整体作为rowKey.这个比较简单，不需要取样，splitKeys也非常简单，直接是分区号即可。直接上代码吧：
 

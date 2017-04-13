@@ -86,12 +86,12 @@ public class HashChoreWoker implements SplitKeysCalculator{
         return splitKeys;
     }
 }
+
 `
 
 KeyGenerator及实现
 
-`
-//interface
+`//interface
 public interface RowKeyGenerator {
     byte [] nextId();
 }
@@ -111,13 +111,11 @@ public class HashRowKeyGenerator implements RowKeyGenerator {
             currentId++;
         }
     }
-}
-`
+}`
 
 unit test case测试
 
 `
-@Test
 public void testHashAndCreateTable() throws Exception{
         HashChoreWoker worker = new HashChoreWoker(1000000,10);
         byte [][] splitKeys = worker.calcSplitKeys();
@@ -142,6 +140,7 @@ public void testHashAndCreateTable() throws Exception{
 
         admin.close();
     }
+
 `
 
 查看建表结果：执行 scan 'hbase:meta'
